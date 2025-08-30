@@ -1,0 +1,215 @@
+<!-- frontend/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>CitizenAssist AI</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #e3f2fd, #fce4ec);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px;
+    }
+    .container {
+      width: 100%;
+      max-width: 700px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+      padding: 30px;
+      animation: fadeIn 0.5s ease-in-out;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 25px;
+      font-size: 26px;
+      color: #2c3e50;
+    }
+    /* Tabs */
+    #tabs {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    .tab {
+      margin: 0 5px;
+      padding: 10px 18px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 15px;
+      background: #f0f0f0;
+      transition: all 0.3s;
+    }
+    .tab:hover {
+      background: #dceefc;
+    }
+    .tab.active {
+      background: #42a5f5;
+      color: #fff;
+      font-weight: 600;
+    }
+    /* Sections */
+    .section {
+      display: none;
+      margin-top: 15px;
+    }
+    .section.active {
+      display: block;
+    }
+    h2 {
+      font-size: 20px;
+      margin-bottom: 10px;
+      color: #37474f;
+    }
+    textarea, input, select {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+    button {
+      background: #42a5f5;
+      color: #fff;
+      padding: 10px 18px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 15px;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #1e88e5;
+    }
+    .card {
+      border-radius: 12px;
+      padding: 15px;
+      margin: 15px 0;
+      background: #fafafa;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+      line-height: 1.5;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>CitizenAssist AI Demo</h1>
+    <div id="tabs">
+      <span class="tab active" data-tab="complaint">Complaint</span>
+      <span class="tab" data-tab="schemes">Schemes</span>
+      <span class="tab" data-tab="compliance">Compliance</span>
+    </div>
+
+    <!-- Complaint -->
+    <div class="section active" id="complaint">
+      <h2>Submit a Complaint</h2>
+      <textarea id="complaint-input" rows="4" placeholder="Describe your complaint"></textarea>
+      <button onclick="submitComplaint()">Submit</button>
+      <div id="complaint-output"></div>
+    </div>
+
+    <!-- Schemes -->
+    <div class="section" id="schemes">
+      <h2>Check Scheme Eligibility</h2>
+      <input id="income-input" type="number" placeholder="Annual Income" />
+      <input id="occupation-input" placeholder="Occupation (e.g., farmer)" />
+      <button onclick="submitScheme()">Check</button>
+      <div id="scheme-output"></div>
+    </div>
+
+    <!-- Compliance -->
+
+<div class="section" id="compliance">
+  <h2>Compliance Simplifier</h2>
+  <input id="law-input" placeholder="Paste law rule here" />
+  <select id="lang-input">
+    <option value="english">English</option>
+  </select>
+  <button onclick="submitCompliance()">Simplify</button>
+  <div id="compliance-output"></div>
+</div>
+
+
+
+
+
+  <script>
+    // Tab switching
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.onclick = function() {
+        document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+        this.classList.add('active');
+        document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+        document.getElementById(this.dataset.tab).classList.add('active');
+      };
+    });
+    const API = 'http://localhost:8000'; // adjust if backend runs on diff port
+
+    // Complaint
+    async function submitComplaint() {
+      let complaint = document.getElementById('complaint-input').value;
+      if (!complaint.trim()) return alert("Please enter your complaint.");
+      let resp = await fetch(API+'/complaint', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({complaint})
+      });
+      let data = await resp.json();
+      document.getElementById('complaint-output').innerHTML = 
+        `<div class="card">
+          <b>Summary:</b> ${data.summary}<br/>
+          <b>Department:</b> ${data.department}<br/>
+          <b>Resolution Time:</b> ${data.resolution_days} days
+        </div>`;
+    }
+
+    // Scheme
+    async function submitScheme() {
+      let income = document.getElementById('income-input').value;
+      let occupation = document.getElementById('occupation-input').value;
+      if (!income || !occupation) return alert("Please fill all fields.");
+      let resp = await fetch(API+'/schemes', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({income, occupation})
+      });
+      let data = await resp.json();
+      let html = '';
+      if (data.schemes.length == 0) html = '<div class="card">No eligible schemes found.</div>';
+      else {
+        data.schemes.forEach(s => {
+          html += `<div class="card"><b>${s.name}</b><br/><b>Steps:</b><br/>${s.steps.replace(/\n/g,'<br>')}</div>`;
+        });
+      }
+      document.getElementById('scheme-output').innerHTML = html;
+    }
+
+    // Compliance
+    async function submitCompliance() {
+      let law = document.getElementById('law-input').value;
+      let language = document.getElementById('lang-input').value;
+      if (!law.trim()) return alert("Please enter a law/rule.");
+      let resp = await fetch(API+'/compliance', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({law, language})
+      });
+      let data = await resp.json();
+      document.getElementById('compliance-output').innerHTML =
+        `<div class="card">${data.checklist.map(x=>`${x}`).join('<br>')}</div>`;
+    }
+  </script>
+</body>
+</html>
